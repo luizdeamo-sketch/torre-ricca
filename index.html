@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Torre de Controle - Ricca</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<!-- Tela de entrada da Torre de Controle - Ricca. Este repositório é público e por isso só tem o login:
+     a torre (e todo o conteúdo do negócio) fica na pasta privada ric-app do Supabase e só carrega depois do login,
+     para quem está em ric_membros. Os dados ficam nas tabelas ric_* com RLS. -->
+<style>
+:root{ --navy:#0d1117; --gold:#9c7518; --gold-light:#d7aa42; --ink:#111827; --muted:#5d6871; --line:#e4e6e2; --surface:#ffffff; --page:#f6f6f3; --danger:#b3382c; }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:400 15px/23px "DM Sans","Segoe UI",Roboto,sans-serif;background:var(--navy);color:var(--ink);min-height:100vh}
+#entrada{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+.cartao{background:var(--surface);border-radius:16px;padding:28px;width:min(420px,100%);box-shadow:0 12px 32px -8px rgba(0,0,0,.5)}
+.marca{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.marca img{width:40px;height:40px}
+.marca b{font:700 20px/24px Syne,"Arial Narrow",Arial,sans-serif;display:block}
+.marca small{color:var(--muted);font-size:13px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);margin-top:12px}
+input{font:inherit;font-size:16px;padding:10px 12px;border:1px solid #c9cfd8;border-radius:6px;color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button{font:600 15px/20px "DM Sans",sans-serif;padding:11px 16px;border-radius:6px;border:1px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer;width:100%;margin-top:18px;min-height:44px}
+button.link{background:transparent;color:#7a5b10;border:0;width:auto;padding:6px 0;margin-top:10px;min-height:0}
+button:disabled{opacity:.6;cursor:wait}
+.msg{margin-top:12px;color:var(--danger);font-size:14px}
+.nota{margin-top:16px;font-size:12px;color:var(--muted)}
+#carregando{display:none;color:#f3efe6;text-align:center;padding-top:30vh;font-size:16px}
+#sair{position:fixed;left:16px;bottom:16px;width:auto;margin:0;z-index:50;background:#151b23;border-color:#3a4552;font-size:13px;padding:6px 12px;min-height:0}
+</style>
+</head>
+<body>
+<div id="entrada" hidden>
+  <div class="cartao">
+    <div class="marca"><img src="assets/icone-dourado.png" alt="Capacity Case"><span><b>Torre de Controle - Ricca</b><small>Entrada só para quem foi convidado</small></span></div>
+    <div id="lg-entrar">
+      <label>E-mail<input id="lg-email" type="email" autocomplete="username"></label>
+      <label>Senha<input id="lg-senha" type="password" autocomplete="current-password"></label>
+      <button id="lg-btn">Entrar</button>
+      <button class="link" id="lg-primeiro" type="button">Primeiro acesso: criar minha senha</button>
+      <p class="msg" id="lg-msg" hidden></p>
+    </div>
+    <div id="lg-pa" hidden>
+      <p style="margin:0">Use o e-mail e o código de 8 caracteres que o gestor mandou, e escolha uma senha com pelo menos 10 caracteres.</p>
+      <label>E-mail<input id="pa-email" type="email" autocomplete="username"></label>
+      <label>Código do convite<input id="pa-codigo" autocomplete="one-time-code"></label>
+      <label>Nova senha<input id="pa-senha" type="password" autocomplete="new-password"></label>
+      <button id="pa-btn">Criar senha e entrar</button>
+      <button class="link" id="pa-voltar" type="button">Voltar</button>
+      <p class="msg" id="pa-msg" hidden></p>
+    </div>
+    <p class="nota">Confidencial. Dados protegidos por termo de confidencialidade e tratados conforme a LGPD. Método Torre de Controle · Capacity Case</p>
+  </div>
+</div>
+<div id="carregando">Abrindo a torre…</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const URL_SB = 'https://iuotvottnailofxbaynx.supabase.co';
+const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml1b3R2b3R0bmFpbG9meGJheW54Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1Mjg2NjMsImV4cCI6MjEwODEwNDY2M30._0FhywQ4Vq3km5Rl4tHEPtCLBVom4VAGaXG3X3nrUyQ';
+// sessão própria: outros sistemas moram no mesmo endereço e usam o mesmo banco (ver frt-torre-frota-auth)
+const sb = window.supabase.createClient(URL_SB, ANON, { auth:{ storageKey:'ric-torre-ricca-auth', persistSession:true, autoRefreshToken:true } });
+const $ = id => document.getElementById(id);
+const PA = { email_invalido:'E-mail inválido.', senha_curta:'A senha precisa ter pelo menos 10 caracteres.', nao_liberado:'Este e-mail ainda não foi liberado pelo gestor (ou o prazo venceu).',
+  ja_tem_senha:'Este e-mail já tem senha. Use "Entrar".', codigo_invalido:'O código do convite não confere.', erro:'Não deu certo agora. Tente de novo em instantes.' };
+function telaEntrada(msg){ $('carregando').style.display='none'; $('entrada').hidden = false; const m=$('lg-msg'); m.hidden=!msg; m.textContent=msg||''; }
+
+$('lg-btn').onclick = async () => {
+  $('lg-btn').disabled = true;
+  const { error } = await sb.auth.signInWithPassword({ email:$('lg-email').value.trim(), password:$('lg-senha').value });
+  $('lg-btn').disabled = false;
+  if(error){ $('lg-msg').hidden=false; $('lg-msg').textContent='E-mail ou senha não conferem.'; }
+};
+$('lg-senha').onkeydown = e => { if(e.key==='Enter') $('lg-btn').click(); };
+$('lg-primeiro').onclick = () => { $('lg-entrar').hidden=true; $('lg-pa').hidden=false; $('pa-email').value=$('lg-email').value; };
+$('pa-voltar').onclick = () => { $('lg-pa').hidden=true; $('lg-entrar').hidden=false; };
+$('pa-btn').onclick = async () => {
+  const email=$('pa-email').value.trim().toLowerCase(), senha=$('pa-senha').value, codigo=$('pa-codigo').value.trim(), m=$('pa-msg');
+  $('pa-btn').disabled = true; m.hidden = true;
+  try{
+    const r = await fetch(URL_SB+'/functions/v1/ric-primeiro-acesso', { method:'POST', headers:{'Content-Type':'application/json', apikey:ANON}, body:JSON.stringify({email,senha,codigo}) });
+    const j = await r.json().catch(()=>({code:'erro'}));
+    if(!r.ok || !j.ok){ m.hidden=false; m.textContent = PA[j.code] || PA.erro; }
+    else { const { error } = await sb.auth.signInWithPassword({ email, password:senha }); if(error){ m.hidden=false; m.textContent='E-mail ou senha não conferem.'; } }
+  }catch(e){ m.hidden=false; m.textContent=PA.erro; }
+  $('pa-btn').disabled = false;
+};
+
+let aberta = false;
+sb.auth.onAuthStateChange((ev, session) => { setTimeout(()=>sessao(session), 0); });
+async function sessao(session){
+  if(!session){ if(aberta){ location.reload(); return; } telaEntrada(); return; }
+  if(aberta) return;
+  aberta = true; $('entrada').hidden = true; $('carregando').style.display = 'block';
+  const email = session.user.email.toLowerCase();
+  const { data: membro } = await sb.from('ric_membros').select('email,nome,perfil,ativo').eq('email', email).maybeSingle();
+  if(!membro || !membro.ativo){ aberta = false; await sb.auth.signOut({ scope:'local' }); telaEntrada('Este e-mail não tem acesso a esta torre. Fale com o gestor.'); return; }
+  // a torre fica na pasta privada ric-app: só quem está em ric_membros consegue baixar
+  const { data: arq, error } = await sb.storage.from('ric-app').download('torre.html');
+  if(error || !arq){ $('carregando').textContent = 'Não consegui abrir a torre agora. Recarregue a página.'; return; }
+  const doc = new DOMParser().parseFromString(await arq.text(), 'text/html');
+  window.RICCA = { sb, email, perfil: membro.perfil, nome: membro.nome || email };
+  doc.head.querySelectorAll('link[rel=stylesheet],link[rel=preconnect],style,meta[name=versao]').forEach(el => document.head.appendChild(el.cloneNode(true)));
+  const scripts = [...doc.body.querySelectorAll('script')]; scripts.forEach(s => s.remove());
+  document.body.innerHTML = doc.body.innerHTML;
+  for(const s of scripts){
+    const n = document.createElement('script');
+    if(s.src){ n.src = s.src; await new Promise(ok => { n.onload = n.onerror = ok; document.body.appendChild(n); }); }
+    else { n.textContent = s.textContent; document.body.appendChild(n); }
+  }
+  const sair = document.createElement('button'); sair.id = 'sair'; sair.textContent = 'Sair (' + (membro.nome || email) + ')';
+  sair.onclick = async () => { await sb.auth.signOut({ scope:'local' }); location.reload(); };
+  document.body.appendChild(sair);
+}
+}
+</script>
+</body>
+</html>
