@@ -17,21 +17,23 @@
 html,body{margin:0}
 body{font:400 15px/23px "DM Sans","Segoe UI",Roboto,sans-serif;background:var(--navy);color:var(--ink);min-height:100vh}
 #entrada{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
-.cartao{background:var(--surface);border-radius:16px;padding:28px;width:min(420px,100%);box-shadow:0 12px 32px -8px rgba(0,0,0,.5)}
-.marca{display:flex;align-items:center;gap:12px;margin-bottom:18px}
-.marca img{width:40px;height:40px}
-.marca b{font:700 20px/24px Syne,"Arial Narrow",Arial,sans-serif;display:block}
-.marca small{color:var(--muted);font-size:13px}
-label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);margin-top:12px}
-input{font:inherit;font-size:16px;padding:10px 12px;border:1px solid #c9cfd8;border-radius:6px;color:var(--ink)}
-input:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-button{font:600 15px/20px "DM Sans",sans-serif;padding:11px 16px;border-radius:6px;border:1px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer;width:100%;margin-top:18px;min-height:44px}
-button.link{background:transparent;color:#7a5b10;border:0;width:auto;padding:6px 0;margin-top:10px;min-height:0}
-button:disabled{opacity:.6;cursor:wait}
-.msg{margin-top:12px;color:var(--danger);font-size:14px}
-.nota{margin-top:16px;font-size:12px;color:var(--muted)}
+#entrada[hidden]{display:none}
+#entrada .cartao{background:var(--surface);border-radius:16px;padding:28px;width:min(420px,100%);box-shadow:0 12px 32px -8px rgba(0,0,0,.5)}
+#entrada .marca{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+#entrada .marca img{width:40px;height:40px}
+#entrada .marca b{font:700 20px/24px Syne,"Arial Narrow",Arial,sans-serif;display:block}
+#entrada .marca small{color:var(--muted);font-size:13px}
+/* tudo preso a #entrada: depois do login a torre entra nesta mesma página e não pode herdar estes estilos */
+#entrada label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);margin-top:12px}
+#entrada input{font:inherit;font-size:16px;padding:10px 12px;border:1px solid #c9cfd8;border-radius:6px;color:var(--ink)}
+#entrada input:focus-visible,#entrada button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#entrada button{font:600 15px/20px "DM Sans",sans-serif;padding:11px 16px;border-radius:6px;border:1px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer;width:100%;margin-top:18px;min-height:44px}
+#entrada button.link{background:transparent;color:#7a5b10;border:0;width:auto;padding:6px 0;margin-top:10px;min-height:0}
+#entrada button:disabled{opacity:.6;cursor:wait}
+#entrada .msg{margin-top:12px;color:var(--danger);font-size:14px}
+#entrada .nota{margin-top:16px;font-size:12px;color:var(--muted)}
 #carregando{display:none;color:#f3efe6;text-align:center;padding-top:30vh;font-size:16px}
-#sair{position:fixed;left:16px;bottom:16px;width:auto;margin:0;z-index:50;background:#151b23;border-color:#3a4552;font-size:13px;padding:6px 12px;min-height:0}
+#sair{position:fixed;left:16px;bottom:16px;z-index:50;font:500 13px/18px "DM Sans",sans-serif;padding:6px 12px;border-radius:6px;border:1px solid #3a4552;background:#151b23;color:#f3efe6;cursor:pointer}
 </style>
 </head>
 <body>
@@ -42,17 +44,21 @@ button:disabled{opacity:.6;cursor:wait}
       <label>E-mail<input id="lg-email" type="email" autocomplete="username"></label>
       <label>Senha<input id="lg-senha" type="password" autocomplete="current-password"></label>
       <button id="lg-btn">Entrar</button>
-      <button class="link" id="lg-primeiro" type="button">Primeiro acesso: criar minha senha</button>
+      <button class="link" id="lg-primeiro" type="button">Ainda não tenho acesso: pedir acesso</button>
       <p class="msg" id="lg-msg" hidden></p>
     </div>
     <div id="lg-pa" hidden>
-      <p style="margin:0">Use o e-mail e o código de 8 caracteres que o gestor mandou, e escolha uma senha com pelo menos 10 caracteres.</p>
+      <p style="margin:0">Preencha e crie sua senha. O gestor recebe o pedido e libera o seu acesso.</p>
+      <label>Seu nome<input id="pa-nome" autocomplete="name"></label>
       <label>E-mail<input id="pa-email" type="email" autocomplete="username"></label>
-      <label>Código do convite<input id="pa-codigo" autocomplete="one-time-code"></label>
-      <label>Nova senha<input id="pa-senha" type="password" autocomplete="new-password"></label>
-      <button id="pa-btn">Criar senha e entrar</button>
+      <label>Senha (pelo menos 10 caracteres)<input id="pa-senha" type="password" autocomplete="new-password"></label>
+      <button id="pa-btn">Pedir acesso</button>
       <button class="link" id="pa-voltar" type="button">Voltar</button>
       <p class="msg" id="pa-msg" hidden></p>
+    </div>
+    <div id="lg-espera" hidden>
+      <p style="margin:0"><b>Pedido recebido.</b> Seu acesso está aguardando a liberação do gestor. Quando ele liberar, é só entrar com o seu e-mail e a senha que você criou.</p>
+      <button class="link" id="es-voltar" type="button">Voltar para a entrada</button>
     </div>
     <p class="nota">Confidencial. Dados protegidos por termo de confidencialidade e tratados conforme a LGPD. Método Torre de Controle · Capacity Case</p>
   </div>
@@ -67,9 +73,11 @@ const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZ
 // sessão própria: outros sistemas moram no mesmo endereço e usam o mesmo banco (ver frt-torre-frota-auth)
 const sb = window.supabase.createClient(URL_SB, ANON, { auth:{ storageKey:'ric-torre-ricca-auth', persistSession:true, autoRefreshToken:true } });
 const $ = id => document.getElementById(id);
-const PA = { email_invalido:'E-mail inválido.', senha_curta:'A senha precisa ter pelo menos 10 caracteres.', nao_liberado:'Este e-mail ainda não foi liberado pelo gestor (ou o prazo venceu).',
-  ja_tem_senha:'Este e-mail já tem senha. Use "Entrar".', codigo_invalido:'O código do convite não confere.', erro:'Não deu certo agora. Tente de novo em instantes.' };
-function telaEntrada(msg){ $('carregando').style.display='none'; $('entrada').hidden = false; const m=$('lg-msg'); m.hidden=!msg; m.textContent=msg||''; }
+const PA = { email_invalido:'E-mail inválido.', senha_curta:'A senha precisa ter pelo menos 10 caracteres.', nome:'Escreva o seu nome.',
+  ja_tem_acesso:'Este e-mail já tem acesso. Use "Entrar".', erro:'Não deu certo agora. Tente de novo em instantes.' };
+const mostrar = qual => ['lg-entrar','lg-pa','lg-espera'].forEach(id => $(id).hidden = id !== qual);
+function telaEntrada(msg, qual){ $('carregando').style.display='none'; $('entrada').hidden = false; mostrar(qual || 'lg-entrar'); const m=$('lg-msg'); m.hidden=!msg; m.textContent=msg||''; }
+$('es-voltar').onclick = () => mostrar('lg-entrar');
 
 $('lg-btn').onclick = async () => {
   $('lg-btn').disabled = true;
@@ -78,16 +86,17 @@ $('lg-btn').onclick = async () => {
   if(error){ $('lg-msg').hidden=false; $('lg-msg').textContent='E-mail ou senha não conferem.'; }
 };
 $('lg-senha').onkeydown = e => { if(e.key==='Enter') $('lg-btn').click(); };
-$('lg-primeiro').onclick = () => { $('lg-entrar').hidden=true; $('lg-pa').hidden=false; $('pa-email').value=$('lg-email').value; };
-$('pa-voltar').onclick = () => { $('lg-pa').hidden=true; $('lg-entrar').hidden=false; };
+$('lg-primeiro').onclick = () => { mostrar('lg-pa'); $('pa-email').value=$('lg-email').value; $('pa-msg').hidden = true; };
+$('pa-voltar').onclick = () => mostrar('lg-entrar');
 $('pa-btn').onclick = async () => {
-  const email=$('pa-email').value.trim().toLowerCase(), senha=$('pa-senha').value, codigo=$('pa-codigo').value.trim(), m=$('pa-msg');
+  const nome=$('pa-nome').value.trim(), email=$('pa-email').value.trim().toLowerCase(), senha=$('pa-senha').value, m=$('pa-msg');
   $('pa-btn').disabled = true; m.hidden = true;
   try{
-    const r = await fetch(URL_SB+'/functions/v1/ric-primeiro-acesso', { method:'POST', headers:{'Content-Type':'application/json', apikey:ANON}, body:JSON.stringify({email,senha,codigo}) });
+    const r = await fetch(URL_SB+'/functions/v1/ric-pedir-acesso', { method:'POST', headers:{'Content-Type':'application/json', apikey:ANON}, body:JSON.stringify({nome,email,senha}) });
     const j = await r.json().catch(()=>({code:'erro'}));
     if(!r.ok || !j.ok){ m.hidden=false; m.textContent = PA[j.code] || PA.erro; }
-    else { const { error } = await sb.auth.signInWithPassword({ email, password:senha }); if(error){ m.hidden=false; m.textContent='E-mail ou senha não conferem.'; } }
+    else { $('lg-email').value = email; mostrar('lg-espera');
+      if(j.conta_nova === false) $('lg-espera').querySelector('p').insertAdjacentHTML('beforeend', ' Como este e-mail já tinha conta em outro sistema da Capacity Case, use a senha que você já tem.'); }
   }catch(e){ m.hidden=false; m.textContent=PA.erro; }
   $('pa-btn').disabled = false;
 };
@@ -100,7 +109,8 @@ async function sessao(session){
   aberta = true; $('entrada').hidden = true; $('carregando').style.display = 'block';
   const email = session.user.email.toLowerCase();
   const { data: membro } = await sb.from('ric_membros').select('email,nome,perfil,ativo').eq('email', email).maybeSingle();
-  if(!membro || !membro.ativo){ aberta = false; await sb.auth.signOut({ scope:'local' }); telaEntrada('Este e-mail não tem acesso a esta torre. Fale com o gestor.'); return; }
+  if(membro && !membro.ativo){ aberta = false; await sb.auth.signOut({ scope:'local' }); telaEntrada('', 'lg-espera'); return; }
+  if(!membro){ aberta = false; await sb.auth.signOut({ scope:'local' }); telaEntrada('Este e-mail não tem acesso a esta torre. Use "Pedir acesso".'); return; }
   // a torre fica na pasta privada ric-app: só quem está em ric_membros consegue baixar
   const { data: arq, error } = await sb.storage.from('ric-app').download('torre.html');
   if(error || !arq){ $('carregando').textContent = 'Não consegui abrir a torre agora. Recarregue a página.'; return; }
@@ -114,9 +124,10 @@ async function sessao(session){
     if(s.src){ n.src = s.src; await new Promise(ok => { n.onload = n.onerror = ok; document.body.appendChild(n); }); }
     else { n.textContent = s.textContent; document.body.appendChild(n); }
   }
-  const sair = document.createElement('button'); sair.id = 'sair'; sair.textContent = 'Sair (' + (membro.nome || email) + ')';
+  const sair = document.createElement('button'); sair.id = 'sair'; sair.textContent = 'Sair'; sair.title = 'Sair (' + (membro.nome || email) + ')';
   sair.onclick = async () => { await sb.auth.signOut({ scope:'local' }); location.reload(); };
-  document.body.appendChild(sair);
+  const lugar = document.querySelector('header > span');   // no topo, ao lado do tema; se não houver, fica no canto
+  if(lugar){ sair.style.position = 'static'; lugar.appendChild(sair); } else document.body.appendChild(sair);
 }
 }
 </script>
